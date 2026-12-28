@@ -106,10 +106,6 @@ Measured locally on Windows with Python 3.14 and the default `permgate.yaml` (de
 
 See [SECURITY.md](SECURITY.md) for reporting bypasses.
 
-## Blood comparison (`rd-blood-comparison/`)
-
-[rd-blood-comparison/](rd-blood-comparison/) models the same three tool boundaries using [`anomalyco/blood`](https://github.com/anomalyco/blood) (`needs`, `fails`, `service`, `layer`, `provide`), not `jkindrix/blood` (a separate research compiler). Blood is pre-alpha with unaudited TLS/crypto and experimental Windows support, and the `.blood` file has not been compiled locally. See [rd-blood-comparison/COMPARISON.md](rd-blood-comparison/COMPARISON.md) for the tradeoff breakdown between runtime policy checks and compile-time capability signatures.
-
 ## License
 
 MIT
