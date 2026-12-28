@@ -1,69 +1,26 @@
-# PermGate
+# permgate
 
-> **An open-source AI Agent Permission Firewall & Safety Proxy for MCP (Model Context Protocol).**
+Local MCP proxy that gates `read_file`, `write_file`, and `run_cmd` behind a YAML policy file. Built for local testing and agent safety experiments without any paid API keys.
 
-PermGate sits between an AI agent and powerful local tools (`read_file`, `write_file`, `run_cmd`) so agents can be useful **without leaking secrets, deleting files, or running unsafe commands**.
+Work in progress. Code is landing in small steps.
 
-> **Status:** Early build (`v0.1` in progress). Designed for **100% free, local, zero-API-key** execution.
+## What it will do
 
----
+- Check every MCP tool call against `permgate.yaml` (allow paths, deny patterns like `.env` or `~/.ssh`, command allowlists).
+- Return `allow`, `deny`, or prompt in the terminal (`ask`) before running risky calls.
+- Preview file edits and commands in dry-run mode without touching disk.
+- Mask API keys and tokens in tool output before returning it to the agent.
+- Log calls as JSONL with tool name, redacted args, matched rule, decision, and latency, plus `permgate stats` and `permgate logs`.
+- Run a local adversarial test suite (path traversal, symlink escapes, obfuscated shell commands, secret leaks) with a pass/fail summary.
 
-## Why PermGate?
+I am also putting a small side-by-side prototype in `rd-blood-comparison/` using [`anomalyco/blood`](https://github.com/anomalyco/blood) (not `jkindrix/blood`, which is a different compiler). Blood is still pre-alpha and its TLS/crypto are unaudited, so that folder is only for comparing compile-time capability signatures (`needs`, `fails`, `service`, `layer`, `provide`) against a runtime Python proxy.
 
-Think of PermGate as a **security guard with a rulebook** standing between an AI agent and your computer:
+## Limits
 
-- **Declarative Policy Engine (`permgate.yaml`)** — allowlists, block patterns (`.env`, `~/.ssh`, `rm -rf`), read-only vs write rules, and command allowlists.
-- **Decision Modes** — `ALLOW`, `DENY`, `ASK` (human-in-the-loop terminal approval), and **Dry-Run Mode** (preview diffs before touching real files or executing commands).
-- **Secret Redaction** — automatically masks detected API keys and tokens in tool outputs before they reach the agent.
-- **Structured Audit Logs (JSONL)** — timestamp, tool, redacted args, matched rule, decision, latency (ms), and user action.
-- **CLI Summary** — `permgate stats` and `permgate logs` for quick visibility into allowed vs blocked actions and proxy overhead.
-- **20+ Adversarial Eval Suite** — deterministic, zero-API-key bypass tests (path traversal, symlink tricks, obfuscated shell commands, secret exfiltration, prompt-injection-style tool arguments).
-- **R&D Comparison Prototype in Blood (`anomalyco/blood`)** — side-by-side comparison of **runtime policy enforcement (Python + MCP)** vs **compile-time capability safety (`needs`, `fails`, `service`, `layer`, `provide`)**.
+This is an application-layer check, not an OS sandbox. If you run untrusted agents in production, you still need containers, restricted OS users, or a microVM.
 
----
-
-## Architecture
-
-```mermaid
-flowchart LR
-    A["AI Agent"] -->|"MCP Tool Call"| B["PermGate Proxy"]
-    B --> C{"Policy Engine<br/>(permgate.yaml)"}
-    C -->|"DENY"| D["Block + Log"]
-    C -->|"ASK"| E["Human Approval<br/>(Terminal y/N)"]
-    C -->|"ALLOW"| F["Dry-Run Preview<br/>or Execute Tool"]
-    E -->|"Approved"| F
-    E -->|"Rejected"| D
-    F --> G["Secret Redactor"]
-    G --> H["JSONL Audit Log<br/>+ Redacted Output"]
-    H --> A
-```
-
----
-
-## Roadmap
-
-- [ ] **Phase 1:** Policy engine, secret redactor, JSONL audit logger, and unit tests
-- [ ] **Phase 2:** FastMCP proxy (`read_file`, `write_file`, `run_cmd`), HITL `ASK` prompts, dry-run diffs, and `permgate stats` / `logs` CLI
-- [ ] **Phase 3:** 20+ deterministic adversarial eval suite (with scorecard) + 30-second rogue-agent demo
-- [ ] **Phase 4:** `anomalyco/blood` typed-effect comparison prototype + full docs & benchmarks
-
----
-
-## Note on the Blood Prototype
-
-The planned R&D comparison module specifically references **`anomalyco/blood`** (`blood-lang.org`, MIT) — **not** `jkindrix/blood` (a separate research compiler).  
-`anomalyco/blood` is **pre-alpha** with experimental Windows support and **unaudited crypto/TLS**, so it is included strictly as a conceptual compile-time capability comparison rather than a production runtime dependency.
-
----
-
-## Honest Security Limitations
-
-PermGate is a **defense-in-depth application-layer guardrail**, not a replacement for OS-level isolation. In production with untrusted agents or code execution, pair it with real sandboxing (containers, restricted OS users, seccomp/AppArmor, or microVMs).
-
-See [SECURITY.md](SECURITY.md) for scope and reporting guidance.
-
----
+See [SECURITY.md](SECURITY.md) for bug reports and scope.
 
 ## License
 
-[MIT](LICENSE)
+MIT
