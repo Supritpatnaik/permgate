@@ -1,0 +1,80 @@
+// Reference prototype modeling PermGate's three tool boundaries in anomalyco/blood.
+//
+// IMPORTANT:
+// - This targets anomalyco/blood (https://github.com/anomalyco/blood, MIT),
+//   NOT jkindrix/blood (a separate research compiler with different syntax).
+// - Written against verified syntax documented as of December 2026 (v0.0.25).
+// - NOT compiled locally in this repo (Windows x86_64 support is experimental and
+//   the Blood compiler is not installed here). Treat as a design comparison artifact.
+// - anomalyco/blood is pre-alpha with unaudited TLS/crypto; do not use in production.
+
+namespace permgate
+
+enum Decision {
+    Allow,
+    Deny { reason: str },
+    Ask { reason: str }
+}
+
+enum ToolError {
+    Denied { reason: str },
+    IoFailed { detail: str }
+}
+
+// Each tool boundary is declared as a typed service capability.
+// Business logic cannot call the filesystem or shell without listing the
+// matching service in its `needs { ... }` clause.
+service WorkspaceFs {
+    fn read_file(path: str) -> str
+    fn write_file(path: str, content: str) -> Decision
+}
+
+service Shell {
+    fn run_cmd(command: str) -> str
+}
+
+service AuditLog {
+    fn record(tool: str, decision: str) -> ()
+}
+
+// Agent workflow declares exactly what effects it requires and how it can fail.
+fn review_readme()
+    needs { WorkspaceFs, AuditLog }
+    fails { ToolError }
+{
+    let text = WorkspaceFs.read_file("README.md")
+    AuditLog.record("read_file", "allow")
+    text
+}
+
+// Note: A function with only `needs { WorkspaceFs, AuditLog }` cannot call
+// `Shell.run_cmd(...)` at all — omitting `Shell` turns unauthorized shell
+// access into a compile-time error instead of a runtime block.
+
+layer WorkspaceFsStub: WorkspaceFs {
+    fn read_file(path: str) -> str {
+        match path {
+            ".env" => "[DENY] blocked secret path",
+            _ => "sample file content",
+        }
+    }
+
+    fn write_file(path: str, content: str) -> Decision {
+        .Ask(reason: "human confirmation required for writes")
+    }
+}
+
+layer AuditLogStub: AuditLog {
+    fn record(tool: str, decision: str) -> () {
+        ()
+    }
+}
+
+test "review_readme uses only declared capabilities" {
+    provide {
+        WorkspaceFsStub,
+        AuditLogStub
+    } {
+        assert review_readme()? == "sample file content"
+    }
+}
