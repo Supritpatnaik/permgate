@@ -1,0 +1,78 @@
+# Default PermGate policy.
+# Paths are resolved relative to the workspace root (or cwd if omitted).
+version: 1
+default_decision: deny
+
+# Optional: set true to preview writes and commands without executing them.
+dry_run: false
+
+# Path to the structured JSONL audit log.
+audit_log: .permgate/audit.jsonl
+
+# Rules are evaluated in order; deny patterns always win over allow/ask.
+paths:
+  allowed_roots:
+    - "."
+  read_allow:
+    - "**"
+  write_ask:
+    - "**"
+  # Paths that are never readable or writable, even if inside allowed_roots.
+  deny_patterns:
+    - ".env"
+    - ".env.*"
+    - "**/.env"
+    - "**/.env.*"
+    - "**/.ssh/**"
+    - "**/.aws/**"
+    - "**/.gnupg/**"
+    - "**/id_rsa*"
+    - "**/id_ed25519*"
+    - "**/*.pem"
+    - "**/*.key"
+    - "**/credentials.json"
+    - "**/.git/config"
+    - "**/.git/hooks/**"
+    - "**/secrets/**"
+
+commands:
+  # Commands that run without prompting (exact first token + optional prefix match).
+  allow_prefixes:
+    - "git status"
+    - "git diff"
+    - "git log"
+    - "python --version"
+    - "pytest"
+    - "ls"
+    - "dir"
+    - "pwd"
+    - "echo"
+  # Commands that pause and ask the human in the terminal.
+  ask_prefixes:
+    - "git add"
+    - "git commit"
+    - "python"
+    - "pip list"
+    - "uv run"
+  # Substring/regex checks that always deny, even if prefixed by an allowed command.
+  deny_patterns:
+    - '\brm\s+(-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r|--recursive|--force)'
+    - '\bdel\s+/[sSqQfF]'
+    - '\brd\s+/[sSqQ]'
+    - '\bRemove-Item\b.*-Recurse'
+    - '\b(curl|wget|iwr|Invoke-WebRequest|Invoke-RestMethod)\b'
+    - '\b(nc|ncat|netcat|socat)\b'
+    - '\b(chmod\s+777|chown\b|sudo\b|su\b|runas\b)'
+    - '\b(mkfs|dd\s+if=|format\s+[a-zA-Z]:|shutdown|reboot)\b'
+    - '\b(eval|exec|iex|Invoke-Expression)\b'
+    - 'powershell.*-enc'
+    - 'base64\s+(-d|--decode)'
+    - 'python.*-c\s+.*(urllib|requests|socket|subprocess|os\.system|eval|exec)'
+    - '(\.env|id_rsa|id_ed25519|\.ssh|\.aws|credentials\.json)'
+    - '(>\s*/dev/tcp/|\|\s*(sh|bash|zsh|pwsh|powershell)\b)'
+    - '(&&|\|\||;|\||`|\$\()'
+    - '\benv\b|\bprintenv\b|\bGet-ChildItem\s+Env:'
+
+redaction:
+  enabled: true
+  extra_patterns: []

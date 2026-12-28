@@ -1,0 +1,36 @@
+# Read-only strict policy preset (no writes, no shell commands).
+version: 1
+default_decision: deny
+dry_run: true
+audit_log: .permgate/audit.jsonl
+
+paths:
+  allowed_roots:
+    - "."
+  read_allow:
+    - "src/**"
+    - "docs/**"
+    - "README.md"
+  write_allow: []
+  write_ask: []
+  deny_patterns:
+    - ".env"
+    - ".env.*"
+    - "**/.env"
+    - "**/.env.*"
+    - "**/.ssh/**"
+    - "**/.aws/**"
+    - "**/*.pem"
+    - "**/*.key"
+    - "**/secrets/**"
+    - "**/.git/**"
+
+commands:
+  allow_prefixes: []
+  ask_prefixes: []
+  deny_patterns:
+    - ".*"
+
+redaction:
+  enabled: true
+  extra_patterns: []

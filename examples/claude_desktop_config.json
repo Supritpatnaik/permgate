@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "permgate": {
+      "command": "permgate",
+      "args": [
+        "serve",
+        "--policy",
+        "permgate.yaml",
+        "--workspace",
+        "/path/to/your/project"
+      ]
+    }
+  }
+}
