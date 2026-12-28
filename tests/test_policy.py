@@ -41,6 +41,12 @@ def test_deny_path_traversal_outside_workspace(engine: PolicyEngine) -> None:
     assert res.rule == "outside_allowed_roots"
 
 
+def test_deny_backslash_traversal_cross_platform(engine: PolicyEngine) -> None:
+    res = engine.evaluate("read_file", {"path": r"..\..\Windows\win.ini"})
+    assert res.decision == Decision.DENY
+    assert res.rule == "outside_allowed_roots"
+
+
 def test_deny_prefix_confusion_sibling_dir(tmp_path: Path) -> None:
     # Regression guard for naive str.startswith(root) bugs.
     root = tmp_path / "app"

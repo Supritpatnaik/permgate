@@ -153,7 +153,9 @@ class PolicyEngine:
 
     def _canonicalize_path(self, raw_path: str) -> tuple[Path, list[str]]:
         """Resolve relative paths, ~, env vars, and symlinks to a real path."""
-        expanded = os.path.expandvars(os.path.expanduser(raw_path))
+        # Treat Windows backslashes as separators even on POSIX so backslash
+        # traversal inputs like "..\\..\\etc\\passwd" are caught cross-platform.
+        expanded = os.path.expandvars(os.path.expanduser(raw_path)).replace("\\", "/")
         path = Path(expanded)
         if not path.is_absolute():
             path = self.workspace_root / path
