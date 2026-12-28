@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from rich.console import Console
@@ -11,6 +12,18 @@ from rich.table import Table
 from permgate.audit import compute_stats, read_events
 
 console = Console()
+
+
+def _ensure_repo_root_on_path(folder: str) -> None:
+    """Allow installed console script `permgate demo|eval` to find repo-root modules."""
+    for candidate in (Path.cwd(), Path(__file__).resolve().parents[2]):
+        if (candidate / folder).is_dir():
+            cand_str = str(candidate)
+            if cand_str not in sys.path:
+                sys.path.insert(0, cand_str)
+            return
+    console.print(f"[red]Could not locate '{folder}/' directory. Run from the PermGate repo root.[/red]")
+    raise SystemExit(1)
 
 
 def _cmd_stats(log_path: Path) -> int:
@@ -123,10 +136,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "logs":
         return _cmd_logs(Path(args.log), args.limit, args.decision)
     if args.command == "eval":
+        _ensure_repo_root_on_path("evals")
         from evals.run_evals import run_and_report
 
         return run_and_report(as_json=args.json)
     if args.command == "demo":
+        _ensure_repo_root_on_path("demo")
         from demo.rogue_agent_demo import run_demo
 
         return run_demo()
